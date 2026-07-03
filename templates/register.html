@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: url('/static/images/bg.jpg') no-repeat center center fixed;
+            background-size: cover;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 20, 60, 0.55);
+            backdrop-filter: blur(2px);
+            z-index: 0;
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            width: 420px;
+            padding: 40px 36px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(100, 180, 255, 0.3);
+            border-radius: 20px;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 8px 40px rgba(0, 80, 200, 0.35), inset 0 0 0 1px rgba(255,255,255,0.1);
+        }
+
+        h2 {
+            color: #e0f0ff;
+            font-size: 1.8rem;
+            margin-bottom: 24px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        label {
+            display: block;
+            color: #a8d4ff;
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-top: 16px;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(100, 180, 255, 0.35);
+            border-radius: 10px;
+            color: #e8f4ff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border 0.25s, box-shadow 0.25s;
+        }
+
+        input:focus {
+            border-color: #4da6ff;
+            box-shadow: 0 0 0 3px rgba(77, 166, 255, 0.2);
+        }
+
+        input::placeholder { color: rgba(180, 210, 255, 0.4); }
+
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7) sepia(1) saturate(3) hue-rotate(180deg); }
+
+        button {
+            margin-top: 26px;
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #1a6fd4, #0d4fa8);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: background 0.3s, transform 0.15s, box-shadow 0.3s;
+            box-shadow: 0 4px 20px rgba(26, 111, 212, 0.5);
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #2280f0, #1560c0);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 24px rgba(26, 111, 212, 0.65);
+        }
+
+        #msg {
+            margin-top: 14px;
+            font-size: 0.9em;
+            text-align: center;
+            min-height: 20px;
+        }
+
+        .link {
+            margin-top: 18px;
+            text-align: center;
+        }
+
+        .link a {
+            color: #7ec8ff;
+            text-decoration: none;
+            font-size: 0.85em;
+            transition: color 0.2s;
+        }
+
+        .link a:hover { color: #b8e0ff; text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>📝 Register</h2>
+        <form id="registerForm">
+            <label>Username</label>
+            <input type="text" name="user_name" placeholder="Enter username" required>
+            <label>Password</label>
+            <input type="password" name="password" placeholder="Enter password" required>
+            <label>Email</label>
+            <input type="email" name="email_id" placeholder="Enter email" required>
+            <label>Contact Number</label>
+            <input type="text" name="contact_number" placeholder="Enter contact number" required>
+            <label>Date of Birth</label>
+            <input type="date" name="dob" required>
+            <button type="submit">Register</button>
+        </form>
+        <div id="msg"></div>
+        <div class="link"><a href="/login_page">Already have an account? Login</a></div>
+    </div>
+    <script>
+        document.getElementById("registerForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            const res = await fetch("/register", { method: "POST", body: new FormData(this) });
+            const data = await res.json();
+            const msg = document.getElementById("msg");
+            msg.textContent = data.message;
+            msg.style.color = data.status === "success" ? "#6dffb3" : "#ff6b6b";
+            if (data.status === "success") setTimeout(() => window.location.href = "/login_page", 1500);
+        });
+    </script>
+</body>
+</html>

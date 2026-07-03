@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Medical Insurance Predictor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: url('/static/images/bg.jpg') no-repeat center center fixed;
+            background-size: cover;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 20, 60, 0.55);
+            backdrop-filter: blur(2px);
+            z-index: 0;
+        }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            width: 440px;
+            padding: 40px 36px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(100, 180, 255, 0.3);
+            border-radius: 20px;
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 8px 40px rgba(0, 80, 200, 0.35), inset 0 0 0 1px rgba(255,255,255,0.1);
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            color: #e0f0ff;
+            font-size: 1.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .logout-btn {
+            color: #ff7eb3;
+            background: rgba(255, 80, 120, 0.12);
+            border: 1px solid rgba(255, 100, 140, 0.3);
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 80, 120, 0.25);
+            color: #ffaac8;
+        }
+
+        label {
+            display: block;
+            color: #a8d4ff;
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-top: 16px;
+            margin-bottom: 6px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(100, 180, 255, 0.35);
+            border-radius: 10px;
+            color: #e8f4ff;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border 0.25s, box-shadow 0.25s;
+        }
+
+        input:focus, select:focus {
+            border-color: #4da6ff;
+            box-shadow: 0 0 0 3px rgba(77, 166, 255, 0.2);
+        }
+
+        input::placeholder { color: rgba(180, 210, 255, 0.4); }
+
+        select option { background: #0d2a5e; color: #e8f4ff; }
+
+        button {
+            margin-top: 26px;
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #1a6fd4, #0d4fa8);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+            transition: background 0.3s, transform 0.15s, box-shadow 0.3s;
+            box-shadow: 0 4px 20px rgba(26, 111, 212, 0.5);
+        }
+
+        button:hover {
+            background: linear-gradient(135deg, #2280f0, #1560c0);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 24px rgba(26, 111, 212, 0.65);
+        }
+
+        #result {
+            margin-top: 20px;
+            padding: 14px 18px;
+            background: rgba(50, 200, 120, 0.12);
+            border: 1px solid rgba(80, 220, 140, 0.3);
+            border-radius: 12px;
+            color: #6dffb3;
+            font-size: 1.1em;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+        }
+
+        #error {
+            margin-top: 12px;
+            color: #ff6b6b;
+            font-size: 0.9em;
+            text-align: center;
+            min-height: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="top-bar">
+            <h2>🏥 Insurance Predictor</h2>
+            <a class="logout-btn" onclick="logout()">Logout</a>
+        </div>
+        <form id="predictForm">
+            <label>Age</label>
+            <input type="number" name="age" placeholder="Enter age" min="1" required>
+            <label>BMI</label>
+            <input type="number" name="bmi" placeholder="Enter BMI" step="0.01" min="0" required>
+            <label>Children</label>
+            <input type="number" name="children" placeholder="Number of children" min="0" required>
+            <label>Gender</label>
+            <select name="gender" id="gender"></select>
+            <label>Smoker</label>
+            <select name="smoker" id="smoker"></select>
+            <label>Region</label>
+            <select name="region" id="region"></select>
+            <button type="submit">Predict Charges</button>
+        </form>
+        <div id="error"></div>
+        <div id="result"></div>
+    </div>
+    <script>
+        const token = new URLSearchParams(window.location.search).get("token") || sessionStorage.getItem("access_token");
+        if (!token) window.location.href = "/login_page";
+
+        async function loadOptions(url, selectId) {
+            const res = await fetch(url, { headers: { "Authorization": "Bearer " + token } });
+            if (res.status === 401) { window.location.href = "/login_page"; return; }
+            const options = await res.json();
+            const select = document.getElementById(selectId);
+            options.forEach(opt => {
+                const el = document.createElement("option");
+                el.value = opt; el.textContent = opt;
+                select.appendChild(el);
+            });
+        }
+
+        loadOptions("/gender_options", "gender");
+        loadOptions("/smoker_options", "smoker");
+        loadOptions("/region_options", "region");
+
+        document.getElementById("predictForm").addEventListener("submit", async function(e) {
+            e.preventDefault();
+            document.getElementById("result").style.display = "none";
+            document.getElementById("error").textContent = "";
+            const res = await fetch("/predict_charges", {
+                method: "POST",
+                headers: { "Authorization": "Bearer " + token },
+                body: new FormData(this)
+            });
+            if (res.status === 401) {
+                document.getElementById("error").textContent = "Session expired. Please login again.";
+                setTimeout(() => window.location.href = "/login_page", 1500);
+                return;
+            }
+            const data = await res.json();
+            const result = document.getElementById("result");
+            result.textContent = "💰 Predicted Charges: $" + data["Predicted Charges"].toFixed(2);
+            result.style.display = "block";
+        });
+
+        function logout() {
+            sessionStorage.removeItem("access_token");
+            window.location.href = "/login_page";
+        }
+    </script>
+</body>
+</html>
